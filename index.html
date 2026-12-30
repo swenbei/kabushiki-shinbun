@@ -27,6 +27,7 @@
   .gate button { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #999;
                  border-radius: 8px; cursor: pointer; }
   .gate .err { color: #c0392b; min-height: 1.6em; font-size: .9rem; }
+  .gate input#pw { -webkit-text-security: disc; }
   .gate label { font-size: .85rem; opacity: .8; }
   .headline { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
               font-size: 1.5rem; line-height: 1.5; margin: 22px 0 10px; }
@@ -63,7 +64,7 @@
   </div>
   <div id="gate" class="gate">
     <p>合言葉を入力してください</p>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="合言葉">
+    <input id="pw" type="text" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉">
     <div class="err" id="err"></div>
     <button id="open">開く</button>
     <p><label><input type="checkbox" id="remember" checked> この端末に覚えさせる</label></p>
@@ -82,7 +83,7 @@ async function decrypt(pw) {
   const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
   const d = await res.json();
   const keyMaterial = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    "raw", new TextEncoder().encode(pw.trim().normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey(
     { name: "PBKDF2", salt: b64(d.salt), iterations: d.iterations, hash: "SHA-256" },
     keyMaterial, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
