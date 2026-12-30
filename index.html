@@ -9,7 +9,7 @@
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-         background: #f4f1ea; color: #1c1a17; line-height: 1.7; }
+         background: #f4f1ea; color: #1c1a17; line-height: 1.85; font-size: 16.5px; }
   @media (prefers-color-scheme: dark) {
     body { background: #171512; color: #ece7dd; }
     .card { background: #211e1a !important; border-color: #3a352e !important; }
@@ -31,22 +31,24 @@
   .gate label { font-size: .85rem; opacity: .8; }
   .headline { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
               font-size: 1.5rem; line-height: 1.5; margin: 22px 0 10px; }
-  .summary { border: 1px solid #b8b0a0; border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
-  .summary div { margin: 4px 0; }
-  .summary b { margin-right: .6em; }
+  .summary { border: 1px solid #b8b0a0; border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+  .summary div { margin: 8px 0; }
+  .summary b { display: inline-block; min-width: 3.2em; margin-right: .6em; }
   .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
   .toc a { border: 1px solid #b8b0a0; border-radius: 999px; padding: 4px 12px;
            text-decoration: none; color: inherit; font-size: .85rem; }
   .archive { margin: 14px 0; font-size: .9rem; }
   .archive select { padding: 6px 10px; border-radius: 8px; border: 1px solid #999; font-size: .95rem; }
-  section { margin-top: 34px; }
-  section > h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1.25rem;
+  section { margin-top: 46px; }
+  section > h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1.3rem;
+                 letter-spacing: .06em;
                  border-bottom: 2px solid currentColor; padding-bottom: 6px; margin-bottom: 4px; }
-  .asof { font-size: .8rem; opacity: .65; margin-bottom: 10px; }
+  .asof { font-size: .8rem; opacity: .65; margin-bottom: 12px; }
   .card { background: #fffdf8; border: 1px solid #ddd5c4; border-radius: 10px;
-          padding: 14px 16px; margin: 12px 0; }
-  .card h3 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.5; }
-  .card p { margin: 0; white-space: pre-wrap; }
+          padding: 18px 20px; margin: 14px 0; }
+  .card h3 { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.55; }
+  .card p { margin: 0 0 .9em; }
+  .card p:last-of-type { margin-bottom: 0; }
   .tag { display: inline-block; font-size: .75rem; border: 1px solid #b8b0a0;
          border-radius: 4px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; }
   .facts { border-collapse: collapse; margin-top: 12px; width: 100%; font-size: .92rem; }
@@ -96,6 +98,18 @@ const SUMMARY_LABELS = { market: "相場", focus: "注目", attention: "注目",
   candidates: "注目", verdict: "判定", judgment: "判定", action: "注目", orders: "注目" };
 const EDITION = { morning: "朝刊", evening: "夕刊" };
 
+function paragraphs(body) {
+  let parts = String(body).split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+  if (parts.length === 1) {
+    const sentences = parts[0].match(/[^。]+。?/g) || parts;
+    parts = [];
+    for (let i = 0; i < sentences.length; i += 2) {
+      parts.push(sentences.slice(i, i + 2).join("").trim());
+    }
+  }
+  return parts.map(p => "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>").join("");
+}
+
 function renderIssue(issue) {
   if (!issue) return '<div class="empty">紙面は準備中です</div>';
   let h = "";
@@ -117,7 +131,7 @@ function renderIssue(issue) {
       h += '<article class="card"><h3>';
       if (a.tag) h += '<span class="tag">' + esc(a.tag) + "</span>";
       h += esc(a.headline) + "</h3>";
-      if (a.body) h += "<p>" + esc(a.body) + "</p>";
+      if (a.body) h += paragraphs(a.body);
       if (a.facts && a.facts.length) {
         h += '<table class="facts">' + a.facts.map(f =>
           "<tr><th>" + esc(f.label) + "</th><td>" + esc(f.value) + "</td></tr>").join("") + "</table>";
