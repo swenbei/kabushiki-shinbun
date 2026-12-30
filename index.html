@@ -6,56 +6,340 @@
 <meta name="robots" content="noindex, nofollow">
 <title>株式新聞</title>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-         background: #f4f1ea; color: #1c1a17; line-height: 1.85; font-size: 16.5px; }
-  @media (prefers-color-scheme: dark) {
-    body { background: #171512; color: #ece7dd; }
-    .card { background: #211e1a !important; border-color: #3a352e !important; }
-    .facts td, .facts th { border-color: #3a352e !important; }
-    input, select, button { background: #2a2621; color: #ece7dd; border-color: #4a443b; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f1ea;
+    --surface: #fffdf8;
+    --ink: #1c1a17;
+    --muted: #6f6a5f;
+    --line: #ddd5c4;
+    --line-strong: #b8b0a0;
+    --accent: #8c3b2e;
+    --accent-soft: #f3e7e1;
+    --chip-bg: #efe9dc;
+    --shadow: 0 1px 2px rgba(60, 50, 30, .06);
   }
-  .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px 60px; }
-  .masthead { text-align: center; border-bottom: 3px double currentColor; padding: 18px 0 12px; }
-  .masthead h1 { margin: 0; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
-                 font-size: 2.4rem; letter-spacing: .35em; text-indent: .35em; }
-  .masthead .date { margin-top: 6px; font-size: .9rem; opacity: .75; }
-  .gate { max-width: 360px; margin: 48px auto; text-align: center; }
-  .gate input { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #999;
-                border-radius: 8px; margin: 12px 0; }
-  .gate button { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #999;
-                 border-radius: 8px; cursor: pointer; }
-  .gate .err { color: #c0392b; min-height: 1.6em; font-size: .9rem; }
-  .gate input#pw { -webkit-text-security: disc; }
-  .gate label { font-size: .85rem; opacity: .8; }
-  .headline { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
-              font-size: 1.5rem; line-height: 1.5; margin: 22px 0 10px; }
-  .summary { border: 1px solid #b8b0a0; border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
-  .summary div { margin: 8px 0; }
-  .summary b { display: inline-block; min-width: 3.2em; margin-right: .6em; }
-  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-  .toc a { border: 1px solid #b8b0a0; border-radius: 999px; padding: 4px 12px;
-           text-decoration: none; color: inherit; font-size: .85rem; }
-  .archive { margin: 14px 0; font-size: .9rem; }
-  .archive select { padding: 6px 10px; border-radius: 8px; border: 1px solid #999; font-size: .95rem; }
-  section { margin-top: 46px; }
-  section > h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1.3rem;
-                 letter-spacing: .06em;
-                 border-bottom: 2px solid currentColor; padding-bottom: 6px; margin-bottom: 4px; }
-  .asof { font-size: .8rem; opacity: .65; margin-bottom: 12px; }
-  .card { background: #fffdf8; border: 1px solid #ddd5c4; border-radius: 10px;
-          padding: 18px 20px; margin: 14px 0; }
-  .card h3 { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.55; }
-  .card p { margin: 0 0 .9em; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171512;
+      --surface: #211e1a;
+      --ink: #ece7dd;
+      --muted: #a39b8c;
+      --line: #3a352e;
+      --line-strong: #554e42;
+      --accent: #d08a76;
+      --accent-soft: #33241f;
+      --chip-bg: #2a2621;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.85;
+    font-size: 16.5px;
+    line-break: strict;
+    overflow-wrap: anywhere;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 740px; margin: 0 auto; padding: 20px 18px 64px; }
+  @media (max-width: 480px) {
+    body { font-size: 16px; }
+    .wrap { padding: 14px 14px 56px; }
+  }
+
+  /* ---- 題字 ---- */
+  .masthead {
+    text-align: center;
+    border-top: 1px solid var(--ink);
+    border-bottom: 3px double var(--ink);
+    padding: 16px 0 12px;
+    margin-top: 4px;
+  }
+  .masthead h1 {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: clamp(2rem, 9vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: .35em;
+    text-indent: .35em;
+    line-height: 1.3;
+  }
+  .masthead .date {
+    margin-top: 6px;
+    font-size: .88rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .masthead .date:empty { display: none; }
+
+  /* ---- 合言葉ゲート ---- */
+  .gate { max-width: 360px; margin: 56px auto; text-align: center; }
+  .gate p { color: var(--muted); margin: 0 0 4px; }
+  .gate input#pw {
+    width: 100%;
+    padding: 13px 14px;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    margin: 14px 0 10px;
+    -webkit-text-security: disc;
+  }
+  .gate button {
+    width: 100%;
+    padding: 13px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .2em;
+    text-indent: .2em;
+    color: var(--bg);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .gate input#pw:focus-visible,
+  .gate button:focus-visible,
+  .archive select:focus-visible,
+  .toc a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .gate .err { color: var(--accent); min-height: 1.6em; font-size: .9rem; margin-bottom: 6px; }
+  .gate label { font-size: .85rem; color: var(--muted); }
+  .gate label input { accent-color: var(--accent); }
+
+  /* ---- バックナンバー ---- */
+  .archive {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 16px 0 0;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+  .archive select {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- 見出しと要約 ---- */
+  .headline {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: clamp(1.35rem, 5.6vw, 1.65rem);
+    font-weight: 600;
+    line-height: 1.55;
+    letter-spacing: .02em;
+    text-wrap: balance;
+    margin: 20px 0 14px;
+  }
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    box-shadow: var(--shadow);
+    padding: 10px 18px;
+    margin: 0 0 6px;
+  }
+  .summary .row {
+    display: grid;
+    grid-template-columns: 3.4em 1fr;
+    gap: 10px;
+    padding: 7px 0;
+    line-height: 1.7;
+  }
+  .summary .row + .row { border-top: 1px dotted var(--line); }
+  .summary b {
+    font-size: .82rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    color: var(--accent);
+    padding-top: .28em;
+    white-space: nowrap;
+  }
+  .summary .judgment { font-weight: 600; }
+  @media (max-width: 480px) {
+    .summary { padding: 8px 14px; }
+    .summary .row { grid-template-columns: 3em 1fr; gap: 8px; }
+  }
+
+  /* ---- 目次（スクロール追従） ---- */
+  .toc {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+    margin: 18px -18px 0;
+    padding: 10px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a {
+    flex: 0 0 auto;
+    border: 1px solid var(--line-strong);
+    background: var(--chip-bg);
+    border-radius: 999px;
+    padding: 5px 13px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: .85rem;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .toc a .count { color: var(--muted); font-size: .78rem; margin-left: .45em; font-variant-numeric: tabular-nums; }
+  @media (max-width: 480px) {
+    .toc { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; }
+  }
+
+  /* ---- セクション ---- */
+  section { margin-top: 48px; scroll-margin-top: 64px; }
+  section > .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 6px;
+  }
+  section > .sec-head h2 {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  section > .sec-head .sec-count {
+    flex: 0 0 auto;
+    font-size: .8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .asof { font-size: .8rem; color: var(--muted); margin: 7px 0 2px; letter-spacing: .03em; }
+
+  /* ---- 記事カード ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    margin: 14px 0;
+  }
+  .card.caution { border-left: 3px solid var(--accent); }
+  @media (max-width: 480px) {
+    .card { padding: 16px 16px; }
+  }
+  .tag {
+    display: inline-block;
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-bottom: 8px;
+    line-height: 1.6;
+  }
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.55;
+    letter-spacing: .01em;
+    text-wrap: balance;
+  }
+  .card p { margin: 0 0 .9em; text-wrap: pretty; }
   .card p:last-of-type { margin-bottom: 0; }
-  .tag { display: inline-block; font-size: .75rem; border: 1px solid #b8b0a0;
-         border-radius: 4px; padding: 1px 7px; margin-right: 8px; vertical-align: 2px; }
-  .facts { border-collapse: collapse; margin-top: 12px; width: 100%; font-size: .92rem; }
-  .facts th, .facts td { border: 1px solid #ddd5c4; padding: 6px 10px; text-align: left; }
-  .facts th { width: 38%; font-weight: 600; opacity: .85; }
-  .empty { text-align: center; opacity: .7; margin: 60px 0; }
-  footer { text-align: center; font-size: .8rem; opacity: .55; margin-top: 50px; }
+  .num { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* 折りたたみ記事 */
+  details.card > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary h3 { margin-bottom: 0; }
+  details.card > summary h3::after {
+    content: "＋";
+    float: right;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  details.card[open] > summary h3::after { content: "－"; }
+  details.card[open] > summary { margin-bottom: 10px; }
+
+  /* ---- 数値表 ---- */
+  .facts {
+    margin: 14px 0 2px;
+    border-top: 1px solid var(--line);
+  }
+  .facts .fact {
+    display: grid;
+    grid-template-columns: minmax(7em, 38%) 1fr;
+    gap: 14px;
+    padding: 7px 2px;
+    border-bottom: 1px dotted var(--line);
+    line-height: 1.6;
+    font-size: .93rem;
+  }
+  .facts dt {
+    color: var(--muted);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .facts dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 480px) {
+    .facts .fact { grid-template-columns: minmax(6em, 42%) 1fr; gap: 10px; }
+  }
+
+  .empty { text-align: center; color: var(--muted); margin: 72px 0; }
+  footer {
+    text-align: center;
+    font-size: .8rem;
+    color: var(--muted);
+    letter-spacing: .3em;
+    text-indent: .3em;
+    margin-top: 56px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media print {
+    .toc, .archive { display: none; }
+    body { background: #fff; }
+    .card, .summary { box-shadow: none; break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -96,7 +380,16 @@ async function decrypt(pw) {
 
 const SUMMARY_LABELS = { market: "相場", focus: "注目", attention: "注目",
   candidates: "注目", verdict: "判定", judgment: "判定", action: "注目", orders: "注目" };
+const SUMMARY_ORDER = ["market", "focus", "attention", "candidates", "judgment", "verdict", "action", "orders"];
 const EDITION = { morning: "朝刊", evening: "夕刊" };
+
+// 数値（%・円・倍、範囲表記含む）を少しだけ太くして拾い読みしやすくする。
+// 入力は esc 済みテキスト。HTML実体参照には %・円・倍 が続かないため誤爆しない。
+function emphasize(escaped) {
+  return escaped.replace(
+    /([+-]?\d[\d,]*(?:\.\d+)?(?:〜[+-]?\d[\d,]*(?:\.\d+)?)?(?:%|円|倍))/g,
+    '<span class="num">$1</span>');
+}
 
 function paragraphs(body) {
   let parts = String(body).split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
@@ -107,7 +400,26 @@ function paragraphs(body) {
       parts.push(sentences.slice(i, i + 2).join("").trim());
     }
   }
-  return parts.map(p => "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>").join("");
+  return parts.map(p =>
+    "<p>" + emphasize(esc(p)).replace(/\n/g, "<br>") + "</p>").join("");
+}
+
+function renderArticle(a) {
+  const cls = "card" + (a.priority === "caution" ? " caution" : "");
+  let head = "";
+  if (a.tag) head += '<span class="tag">' + esc(a.tag) + "</span>";
+  head += "<h3>" + esc(a.headline) + "</h3>";
+  let body = "";
+  if (a.body) body += paragraphs(a.body);
+  if (a.facts && a.facts.length) {
+    body += '<dl class="facts">' + a.facts.map(f =>
+      '<div class="fact"><dt>' + esc(f.label) + "</dt><dd>" +
+      emphasize(esc(f.value)) + "</dd></div>").join("") + "</dl>";
+  }
+  if (a.collapsed) {
+    return '<details class="' + cls + '"><summary>' + head + "</summary>" + body + "</details>";
+  }
+  return '<article class="' + cls + '">' + head + body + "</article>";
 }
 
 function renderIssue(issue) {
@@ -115,29 +427,25 @@ function renderIssue(issue) {
   let h = "";
   h += '<div class="headline">' + esc(issue.headline) + "</div>";
   if (issue.summary) {
-    h += '<div class="summary">';
-    for (const [k, v] of Object.entries(issue.summary)) {
-      if (v) h += "<div><b>" + esc(SUMMARY_LABELS[k] || k) + "</b>" + esc(v) + "</div>";
-    }
-    h += "</div>";
+    const keys = Object.keys(issue.summary).sort((x, y) => {
+      const ix = SUMMARY_ORDER.indexOf(x), iy = SUMMARY_ORDER.indexOf(y);
+      return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy);
+    });
+    const rows = keys.filter(k => issue.summary[k]).map(k =>
+      '<div class="row"><b>' + esc(SUMMARY_LABELS[k] || k) + '</b><span' +
+      (k === "judgment" || k === "verdict" ? ' class="judgment"' : "") + ">" +
+      emphasize(esc(issue.summary[k])) + "</span></div>");
+    if (rows.length) h += '<div class="summary">' + rows.join("") + "</div>";
   }
   const sections = issue.sections || [];
-  h += '<nav class="toc">' + sections.map((s, i) =>
-    '<a href="#sec' + i + '">' + esc(s.title) + "</a>").join("") + "</nav>";
+  h += '<nav class="toc" aria-label="目次">' + sections.map((s, i) =>
+    '<a href="#sec' + i + '">' + esc(s.title) +
+    '<span class="count">' + (s.articles || []).length + "</span></a>").join("") + "</nav>";
   sections.forEach((s, i) => {
-    h += '<section id="sec' + i + '"><h2>' + esc(s.title) + "</h2>";
+    h += '<section id="sec' + i + '"><div class="sec-head"><h2>' + esc(s.title) +
+      '</h2><span class="sec-count">' + (s.articles || []).length + "記事</span></div>";
     if (s.asOf) h += '<div class="asof">' + esc(s.asOf) + "</div>";
-    for (const a of (s.articles || [])) {
-      h += '<article class="card"><h3>';
-      if (a.tag) h += '<span class="tag">' + esc(a.tag) + "</span>";
-      h += esc(a.headline) + "</h3>";
-      if (a.body) h += paragraphs(a.body);
-      if (a.facts && a.facts.length) {
-        h += '<table class="facts">' + a.facts.map(f =>
-          "<tr><th>" + esc(f.label) + "</th><td>" + esc(f.value) + "</td></tr>").join("") + "</table>";
-      }
-      h += "</article>";
-    }
+    for (const a of (s.articles || [])) h += renderArticle(a);
     h += "</section>";
   });
   return h;
@@ -147,12 +455,12 @@ function render() {
   const issues = (payload && payload.issues) || [];
   const paper = $("paper");
   if (!issues.length) { paper.innerHTML = renderIssue(null); return; }
-  let h = '<div class="archive"><label>バックナンバー <select id="arch">';
+  let h = '<div class="archive"><label for="arch">バックナンバー</label><select id="arch">';
   issues.forEach((it, i) => {
     h += '<option value="' + i + '">' + esc(it.issueDate) + " " +
          esc(EDITION[it.edition] || it.edition || "") + "</option>";
   });
-  h += "</select></label></div><div id=\"issue\"></div>";
+  h += "</select></div><div id=\"issue\"></div>";
   paper.innerHTML = h;
   const show = i => {
     const it = issues[i];
