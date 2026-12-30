@@ -331,6 +331,19 @@
   .glossary dt { font-weight: 600; margin-top: 12px; }
   .glossary dd { margin: 2px 0 0; color: var(--muted); }
   .disclaimer { text-align: center; font-size: .82rem; color: var(--muted); margin-top: 28px; }
+  .watch-group { margin: 22px 0; }
+  .watch-group h3 { font-size: 1.02rem; margin: 0 0 8px; display: flex;
+                    align-items: baseline; gap: 10px; }
+  .watch-note { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
+  .watch-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table.watch { border-collapse: collapse; width: 100%; min-width: 600px; font-size: .92rem; }
+  table.watch th, table.watch td { text-align: left; vertical-align: top;
+    padding: 10px 12px; border-bottom: 1px solid var(--line); line-height: 1.6; }
+  table.watch thead th { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+  table.watch tbody tr:last-child td { border-bottom: none; }
+  table.watch .w-name { font-weight: 600; white-space: nowrap; }
+  table.watch .w-code { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); }
+  table.watch .tag { margin: 4px 0 0; }
   footer {
     text-align: center;
     font-size: .8rem;
@@ -429,6 +442,27 @@ function renderArticle(a) {
   return '<article class="' + cls + '">' + head + body + "</article>";
 }
 
+function renderWatchGroups(groups) {
+  let h = "";
+  for (const g of groups) {
+    h += '<div class="watch-group"><h3>' + esc(g.name) +
+      '<span class="sec-count">' + (g.rows || []).length + "銘柄</span></h3>";
+    if (g.note) h += '<p class="watch-note">' + esc(g.note) + "</p>";
+    h += '<div class="watch-scroll"><table class="watch"><thead><tr>' +
+      "<th>銘柄</th><th>監視理由</th><th>現在の形</th><th>次の確認点</th>" +
+      "</tr></thead><tbody>";
+    for (const r of (g.rows || [])) {
+      h += "<tr><td class=\"w-name\">" + esc(r.name) +
+        (r.code ? '<span class="w-code">' + esc(r.code) + "</span>" : "") +
+        (r.status === "見送り" ? '<span class="tag">見送り</span>' : "") +
+        "</td><td>" + esc(r.reason) + "</td><td>" + emphasize(esc(r.form)) +
+        "</td><td>" + emphasize(esc(r.nextCheck)) + "</td></tr>";
+    }
+    h += "</tbody></table></div></div>";
+  }
+  return h;
+}
+
 function renderIssue(issue) {
   if (!issue) return '<div class="empty">紙面は準備中です</div>';
   let h = "";
@@ -445,14 +479,17 @@ function renderIssue(issue) {
     if (rows.length) h += '<div class="summary">' + rows.join("") + "</div>";
   }
   const sections = issue.sections || [];
+  const secCount = s => (s.articles || []).length +
+    (s.watchGroups || []).reduce((n, g) => n + (g.rows || []).length, 0);
   h += '<nav class="toc" aria-label="目次">' + sections.map((s, i) =>
     '<a href="#sec' + i + '">' + esc(s.title) +
-    '<span class="count">' + (s.articles || []).length + "</span></a>").join("") + "</nav>";
+    '<span class="count">' + secCount(s) + "</span></a>").join("") + "</nav>";
   sections.forEach((s, i) => {
     h += '<section id="sec' + i + '"><div class="sec-head"><h2>' + esc(s.title) +
-      '</h2><span class="sec-count">' + (s.articles || []).length + "記事</span></div>";
+      '</h2><span class="sec-count">' + secCount(s) + "件</span></div>";
     if (s.asOf) h += '<div class="asof">' + esc(s.asOf) + "</div>";
     for (const a of (s.articles || [])) h += renderArticle(a);
+    if (s.watchGroups && s.watchGroups.length) h += renderWatchGroups(s.watchGroups);
     h += "</section>";
   });
   h += GLOSSARY;
