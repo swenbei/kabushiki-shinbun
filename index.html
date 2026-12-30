@@ -240,6 +240,7 @@
     font-variant-numeric: tabular-nums;
   }
   .asof { font-size: .8rem; color: var(--muted); margin: 7px 0 2px; letter-spacing: .03em; }
+  .sec-note { color: var(--muted); font-size: .9rem; line-height: 1.75; margin: 10px 0 2px; }
 
   /* ---- 記事カード ---- */
   .card {
@@ -324,7 +325,7 @@
   }
 
   .empty { text-align: center; color: var(--muted); margin: 72px 0; }
-  .glossary { margin-top: 48px; border: 1px solid var(--line); border-radius: 10px;
+  .glossary { margin-top: 48px; scroll-margin-top: 64px; border: 1px solid var(--line); border-radius: 10px;
               padding: 14px 18px; font-size: .92rem; }
   .glossary summary { cursor: pointer; font-weight: 600; }
   .glossary dl { margin: 12px 0 4px; }
@@ -479,14 +480,20 @@ function renderIssue(issue) {
     if (rows.length) h += '<div class="summary">' + rows.join("") + "</div>";
   }
   const sections = issue.sections || [];
-  const secCount = s => (s.articles || []).length +
-    (s.watchGroups || []).reduce((n, g) => n + (g.rows || []).length, 0);
+  const secCount = s => {
+    const rows = (s.watchGroups || []).reduce((n, g) => n + (g.rows || []).length, 0);
+    if (rows) return rows + "銘柄";
+    if (s.key === "buycandidates") return (s.articles || []).length + "銘柄";
+    return (s.articles || []).length + "記事";
+  };
   h += '<nav class="toc" aria-label="目次">' + sections.map((s, i) =>
     '<a href="#sec' + i + '">' + esc(s.title) +
-    '<span class="count">' + secCount(s) + "</span></a>").join("") + "</nav>";
+    '<span class="count">' + secCount(s) + "</span></a>").join("") +
+    '<a href="#glossary">用語集</a></nav>';
   sections.forEach((s, i) => {
     h += '<section id="sec' + i + '"><div class="sec-head"><h2>' + esc(s.title) +
-      '</h2><span class="sec-count">' + secCount(s) + "件</span></div>";
+      '</h2><span class="sec-count">' + secCount(s) + "</span></div>";
+    if (s.note) h += '<p class="sec-note">' + esc(s.note) + "</p>";
     if (s.asOf) h += '<div class="asof">' + esc(s.asOf) + "</div>";
     for (const a of (s.articles || [])) h += renderArticle(a);
     if (s.watchGroups && s.watchGroups.length) h += renderWatchGroups(s.watchGroups);
@@ -496,14 +503,19 @@ function renderIssue(issue) {
   return h;
 }
 
-const GLOSSARY = '<details class="glossary"><summary>用語と物差し</summary><dl>' +
+const GLOSSARY = '<details class="glossary" id="glossary"><summary>用語と物差し</summary><dl>' +
   "<dt>買い候補</dt><dd>翌営業日に買う条件が固まった銘柄。冒頭の欄に最大3銘柄まで。ここに無い銘柄は明日買うものではありません。</dd>" +
+  "<dt>買う条件</dt><dd>翌営業日にこの水準を上回ったら買う、という引き金です。</dd>" +
+  "<dt>上限</dt><dd>これを超えて始まったら追わずに見送る水準です。</dd>" +
+  "<dt>期限</dt><dd>条件が生きている期間です。過ぎたら条件は消え、次号で改めて判断します。</dd>" +
+  "<dt>前提崩れ</dt><dd>買った後の損切りではありません。入る前に前提が消える水準です。この水準を割ったら買い条件自体が無効になります。</dd>" +
   "<dt>監視</dt><dd>形や材料を見ている段階。条件が整えば買い候補に上がります。</dd>" +
-  "<dt>見送り</dt><dd>候補に挙がったが、理由があって買わない銘柄。</dd>" +
+  "<dt>見送り</dt><dd>監視していたが理由があって買わない銘柄。</dd>" +
   "<dt>棚</dt><dd>株価が横ばいで固めた価格帯。ここを上抜けると次の動きが出やすくなります。</dd>" +
   "<dt>壁</dt><dd>過去の高値など、上値の抵抗になる水準。</dd>" +
   "<dt>乖離</dt><dd>25日移動平均からどれだけ離れているか。+5%前後までが素直で、+12%を超えると過熱感があります。</dd>" +
   "<dt>出来高の倍率</dt><dd>直近の平均と比べた出来高。1.2倍以上で動きに裏付けがあり、極端な急増は反動に注意します。</dd>" +
+  "<dt>騰落レシオ</dt><dd>値上がり銘柄と値下がり銘柄の勢いの比です。120超で過熱、80前後で底入れ圏が目安です。</dd>" +
   "<dt>テーマの点火</dt><dd>同じ材料で動く銘柄群に、値動きと出来高の広がりが出始めること。</dd>" +
   "</dl></details>" +
   '<p class="disclaimer">個人の売買メモの共有です。投資判断は自己責任でお願いします。</p>';
@@ -543,6 +555,10 @@ async function open(pw, remember) {
   render();
 }
 
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href="#glossary"]');
+  if (a) { const g = $("glossary"); if (g) g.open = true; }
+});
 $("open").addEventListener("click", () => open($("pw").value.trim(), $("remember").checked));
 $("pw").addEventListener("keydown", e => {
   if (e.key === "Enter") open($("pw").value.trim(), $("remember").checked);
